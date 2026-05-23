@@ -1,0 +1,28 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Boundary(telemetryService, "Telemetry Service") {
+    Component(ingestionApi, "Telemetry Ingestion API", "HTTP/MQTT Consumer", "Принимает показания устройств")
+    Component(validator, "Telemetry Validator", "Application Service", "Проверяет формат, устройство и допустимость значения")
+    Component(processor, "Telemetry Processor", "Domain Service", "Нормализует показания и определяет статус")
+    Component(queryApi, "Telemetry Query API", "REST Controller", "Возвращает текущие и исторические показания")
+    Component(telemetryRepository, "Telemetry Repository", "Repository", "Работает с хранилищем телеметрии")
+    Component(eventPublisher, "Event Publisher", "Adapter", "Публикует события новых показаний")
+}
+
+ContainerDb(telemetryDb, "Telemetry DB", "TimescaleDB / PostgreSQL", "История телеметрии")
+ContainerQueue(eventBus, "Event Bus", "Kafka / RabbitMQ", "События телеметрии")
+Container(device, "Device Management Service", "Go", "Проверка устройства")
+
+Rel(ingestionApi, validator, "Передаёт входящие показания")
+Rel(validator, device, "Проверяет устройство", "REST")
+Rel(validator, processor, "Передаёт валидные данные")
+Rel(processor, telemetryRepository, "Сохраняет показание")
+Rel(processor, eventPublisher, "Передаёт событие")
+Rel(queryApi, telemetryRepository, "Запрашивает показания")
+Rel(telemetryRepository, telemetryDb, "Читает и записывает", "SQL")
+Rel(eventPublisher, eventBus, "Публикует TelemetryReceived", "Async events")
+
+@enduml
