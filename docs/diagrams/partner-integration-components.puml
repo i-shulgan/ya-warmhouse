@@ -1,0 +1,30 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Boundary(integrationService, "Partner Integration Service") {
+    Component(adapterApi, "Adapter API", "REST Controller", "Управление подключениями и адаптерами")
+    Component(protocolRouter, "Protocol Router", "Application Service", "Выбирает адаптер для протокола устройства")
+    Component(mqttAdapter, "MQTT Adapter", "Adapter", "Интеграция с MQTT-устройствами")
+    Component(zigbeeAdapter, "Zigbee Adapter", "Adapter", "Интеграция с Zigbee/Z-Wave через шлюз")
+    Component(httpAdapter, "HTTP Adapter", "Adapter", "Интеграция с HTTP-устройствами")
+    Component(commandHandler, "Command Handler", "Async Consumer", "Получает команды из шины событий")
+    Component(telemetryPublisher, "Telemetry Publisher", "Adapter", "Публикует телеметрию устройств")
+}
+
+ContainerQueue(eventBus, "Event Bus", "Kafka / RabbitMQ", "Команды и события устройств")
+System_Ext(partnerDevices, "Партнёрские устройства", "Датчики, реле, камеры, шлюзы")
+
+Rel(adapterApi, protocolRouter, "Настраивает подключение")
+Rel(commandHandler, protocolRouter, "Передаёт команду устройству")
+Rel(protocolRouter, mqttAdapter, "Маршрутизирует MQTT-команды")
+Rel(protocolRouter, zigbeeAdapter, "Маршрутизирует Zigbee/Z-Wave-команды")
+Rel(protocolRouter, httpAdapter, "Маршрутизирует HTTP-команды")
+Rel(mqttAdapter, partnerDevices, "Читает телеметрию и отправляет команды", "MQTT")
+Rel(zigbeeAdapter, partnerDevices, "Читает телеметрию и отправляет команды", "Zigbee/Z-Wave")
+Rel(httpAdapter, partnerDevices, "Читает телеметрию и отправляет команды", "HTTP")
+Rel(commandHandler, eventBus, "Подписан на команды устройств", "Async commands")
+Rel(telemetryPublisher, eventBus, "Публикует DeviceTelemetryReceived", "Async events")
+
+@enduml

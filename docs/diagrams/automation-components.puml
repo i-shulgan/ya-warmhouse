@@ -1,0 +1,33 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Boundary(automationService, "Automation Service") {
+    Component(ruleApi, "Rule API", "REST Controller", "Создание и изменение пользовательских сценариев")
+    Component(ruleValidator, "Rule Validator", "Application Service", "Проверяет корректность условий и действий")
+    Component(ruleEngine, "Rule Engine", "Domain Service", "Сопоставляет события с правилами")
+    Component(actionDispatcher, "Action Dispatcher", "Adapter", "Отправляет команды в профильные сервисы")
+    Component(eventConsumer, "Event Consumer", "Async Consumer", "Получает события телеметрии и устройств")
+    Component(ruleRepository, "Rule Repository", "Repository", "Хранит сценарии и их состояние")
+}
+
+ContainerDb(automationDb, "Automation DB", "PostgreSQL", "Сценарии автоматизации")
+ContainerQueue(eventBus, "Event Bus", "Kafka / RabbitMQ", "События и команды")
+Container(heating, "Heating Service", "Go", "Команды отопления")
+Container(lighting, "Lighting Service", "Go", "Команды освещения")
+Container(gates, "Gate Service", "Go", "Команды ворот")
+
+Rel(ruleApi, ruleValidator, "Передаёт сценарий")
+Rel(ruleValidator, ruleRepository, "Сохраняет валидный сценарий")
+Rel(eventConsumer, ruleEngine, "Передаёт событие")
+Rel(ruleEngine, ruleRepository, "Загружает активные правила")
+Rel(ruleEngine, actionDispatcher, "Создаёт действия")
+Rel(actionDispatcher, heating, "Отправляет команду", "REST/Async")
+Rel(actionDispatcher, lighting, "Отправляет команду", "REST/Async")
+Rel(actionDispatcher, gates, "Отправляет команду", "REST/Async")
+Rel(eventConsumer, eventBus, "Подписан на TelemetryReceived и DeviceStateChanged", "Async events")
+Rel(actionDispatcher, eventBus, "Публикует команды устройств", "Async commands")
+Rel(ruleRepository, automationDb, "Читает и записывает", "SQL")
+
+@enduml

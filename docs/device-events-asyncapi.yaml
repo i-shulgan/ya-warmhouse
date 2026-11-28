@@ -1,0 +1,225 @@
+asyncapi: 2.6.0
+info:
+  title: WarmHouse Device Events API
+  version: 1.0.0
+  description: Async contracts for telemetry events and device commands.
+servers:
+  production:
+    url: event-bus.warmhouse.example.com:9092
+    protocol: kafka
+channels:
+  telemetry.received:
+    description: New telemetry reading received from a device.
+    publish:
+      operationId: publishTelemetryReceived
+      message:
+        $ref: '#/components/messages/TelemetryReceived'
+  device.command.created:
+    description: Command accepted by a domain service and ready for delivery to a device.
+    publish:
+      operationId: publishDeviceCommandCreated
+      message:
+        $ref: '#/components/messages/DeviceCommandCreated'
+    subscribe:
+      operationId: consumeDeviceCommandCreated
+      message:
+        $ref: '#/components/messages/DeviceCommandCreated'
+  device.command.executed:
+    description: Physical device reported command execution result.
+    publish:
+      operationId: publishDeviceCommandExecuted
+      message:
+        $ref: '#/components/messages/DeviceCommandExecuted'
+  device.state.changed:
+    description: Device state changed after command execution or status update.
+    publish:
+      operationId: publishDeviceStateChanged
+      message:
+        $ref: '#/components/messages/DeviceStateChanged'
+components:
+  messages:
+    TelemetryReceived:
+      name: TelemetryReceived
+      title: Telemetry received
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TelemetryReceivedPayload'
+      examples:
+        - name: temperature
+          payload:
+            event_id: 63cb7fde-f44a-4554-8db5-785f5895f85c
+            device_id: 3f47a257-e665-489a-9e5f-65097d8a89c3
+            module_id: 2b9e7f65-7a75-4d2c-8df9-8ac87bd905d4
+            metric_name: temperature
+            metric_value: 21.7
+            unit: C
+            measured_at: '2026-05-23T10:06:00Z'
+            received_at: '2026-05-23T10:06:01Z'
+    DeviceCommandCreated:
+      name: DeviceCommandCreated
+      title: Device command created
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/DeviceCommandCreatedPayload'
+      examples:
+        - name: heatingCommand
+          payload:
+            event_id: ad6b01a0-31a8-4730-8944-9d946cbdce8c
+            command_id: df30ae6f-3598-4f0c-b016-0cd7fb2d75ef
+            device_id: 3f47a257-e665-489a-9e5f-65097d8a89c3
+            module_id: 2b9e7f65-7a75-4d2c-8df9-8ac87bd905d4
+            command_type: set_heating
+            payload:
+              enabled: true
+              target_temperature: 22
+            created_at: '2026-05-23T10:05:00Z'
+    DeviceCommandExecuted:
+      name: DeviceCommandExecuted
+      title: Device command executed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/DeviceCommandExecutedPayload'
+      examples:
+        - name: commandExecuted
+          payload:
+            event_id: 2fe3d5f3-d2a6-49e1-afaf-5c9ed6ef1a93
+            command_id: df30ae6f-3598-4f0c-b016-0cd7fb2d75ef
+            device_id: 3f47a257-e665-489a-9e5f-65097d8a89c3
+            status: executed
+            result:
+              power: true
+              target_temperature: 22
+            executed_at: '2026-05-23T10:05:02Z'
+    DeviceStateChanged:
+      name: DeviceStateChanged
+      title: Device state changed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/DeviceStateChangedPayload'
+      examples:
+        - name: stateChanged
+          payload:
+            event_id: 9fe54c79-42dc-4ba5-aecd-3d93af0f042c
+            device_id: 3f47a257-e665-489a-9e5f-65097d8a89c3
+            module_id: 2b9e7f65-7a75-4d2c-8df9-8ac87bd905d4
+            status: online
+            current_state:
+              power: true
+              mode: heat
+            changed_at: '2026-05-23T10:05:03Z'
+  schemas:
+    TelemetryReceivedPayload:
+      type: object
+      required:
+        - event_id
+        - device_id
+        - metric_name
+        - metric_value
+        - measured_at
+        - received_at
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        module_id:
+          type: string
+          format: uuid
+        metric_name:
+          type: string
+        metric_value:
+          type: number
+        unit:
+          type: string
+        measured_at:
+          type: string
+          format: date-time
+        received_at:
+          type: string
+          format: date-time
+    DeviceCommandCreatedPayload:
+      type: object
+      required:
+        - event_id
+        - command_id
+        - device_id
+        - command_type
+        - payload
+        - created_at
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        command_id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        module_id:
+          type: string
+          format: uuid
+        command_type:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+    DeviceCommandExecutedPayload:
+      type: object
+      required:
+        - event_id
+        - command_id
+        - device_id
+        - status
+        - executed_at
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        command_id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - executed
+            - failed
+        result:
+          type: object
+          additionalProperties: true
+        executed_at:
+          type: string
+          format: date-time
+    DeviceStateChangedPayload:
+      type: object
+      required:
+        - event_id
+        - device_id
+        - status
+        - changed_at
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        module_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        current_state:
+          type: object
+          additionalProperties: true
+        changed_at:
+          type: string
+          format: date-time

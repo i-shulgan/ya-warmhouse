@@ -1,0 +1,116 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "device-management.command" {
+  interface CommandHandler {
+    +handle(command: CreateDeviceCommand): DeviceCommand
+  }
+
+  class DeviceCommandHandler {
+    -deviceRepository: DeviceRepository
+    -commandRepository: CommandRepository
+    -eventPublisher: DeviceEventPublisher
+    +handle(command: CreateDeviceCommand): DeviceCommand
+  }
+
+  class CreateDeviceCommand {
+    +deviceId: UUID
+    +moduleId: UUID
+    +requestedBy: UUID
+    +commandType: String
+    +payload: Map
+  }
+
+  class DeviceCommand {
+    +id: UUID
+    +deviceId: UUID
+    +moduleId: UUID
+    +commandType: String
+    +payload: Map
+    +status: CommandStatus
+    +createdAt: Instant
+    +markSent()
+    +markExecuted()
+    +markFailed(reason: String)
+  }
+
+  enum CommandStatus {
+    ACCEPTED
+    SENT
+    EXECUTED
+    FAILED
+  }
+
+  class DeviceCommandCreated {
+    +eventId: UUID
+    +commandId: UUID
+    +deviceId: UUID
+    +moduleId: UUID
+    +commandType: String
+    +payload: Map
+    +createdAt: Instant
+  }
+}
+
+package "device-management.device" {
+  class Device {
+    +id: UUID
+    +houseId: UUID
+    +typeId: UUID
+    +protocolId: UUID
+    +serialNumber: String
+    +status: DeviceStatus
+    +canAccept(commandType: String): Boolean
+  }
+
+  enum DeviceStatus {
+    PENDING
+    CONNECTED
+    ONLINE
+    OFFLINE
+    ERROR
+  }
+}
+
+package "device-management.port" {
+  interface DeviceRepository {
+    +getForUser(deviceId: UUID, userId: UUID): Device
+    +updateState(deviceId: UUID, state: Map)
+  }
+
+  interface CommandRepository {
+    +save(command: DeviceCommand): DeviceCommand
+    +findById(commandId: UUID): DeviceCommand
+  }
+
+  interface DeviceEventPublisher {
+    +publish(event: DeviceCommandCreated)
+  }
+}
+
+class AccessDeniedException
+class DeviceNotFoundException
+class UnsupportedCommandException
+
+CommandHandler <|.. DeviceCommandHandler
+DeviceCommandHandler ..> DeviceRepository : uses
+DeviceCommandHandler ..> CommandRepository : uses
+DeviceCommandHandler ..> DeviceEventPublisher : publishes
+DeviceCommandHandler ..> CreateDeviceCommand : receives
+DeviceCommandHandler ..> DeviceCommand : creates
+DeviceCommandHandler ..> DeviceCommandCreated : creates
+DeviceCommandHandler ..> AccessDeniedException : throws
+DeviceCommandHandler ..> DeviceNotFoundException : throws
+DeviceCommandHandler ..> UnsupportedCommandException : throws
+
+DeviceRepository ..> Device : returns
+CommandRepository ..> DeviceCommand : stores
+DeviceEventPublisher ..> DeviceCommandCreated : sends
+
+DeviceCommand --> CommandStatus
+Device --> DeviceStatus
+CreateDeviceCommand ..> DeviceCommand : input for
+DeviceCommandCreated ..> DeviceCommand : based on
+
+@enduml

@@ -1,0 +1,31 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Boundary(deviceService, "Device Management Service") {
+    Component(deviceApi, "Device API", "REST Controller", "Создание, получение и обновление устройств")
+    Component(registration, "Device Registration", "Application Service", "Регистрация устройства и привязка к дому")
+    Component(stateManager, "Device State Manager", "Domain Service", "Управление состоянием устройства")
+    Component(protocolRegistry, "Protocol Registry", "Domain Service", "Хранит поддерживаемые типы и протоколы устройств")
+    Component(deviceRepository, "Device Repository", "Repository", "Доступ к данным устройств")
+    Component(eventPublisher, "Event Publisher", "Adapter", "Публикует события изменения устройства")
+}
+
+ContainerDb(deviceDb, "Device DB", "PostgreSQL", "Устройства, типы, протоколы, привязки")
+ContainerQueue(eventBus, "Event Bus", "Kafka / RabbitMQ", "События устройств")
+Container(identity, "Identity Service", "Go", "Проверка дома и прав пользователя")
+Container(integration, "Partner Integration Service", "Go", "Подключение реальных устройств")
+
+Rel(deviceApi, registration, "Передаёт запросы регистрации")
+Rel(deviceApi, stateManager, "Передаёт запросы состояния")
+Rel(registration, identity, "Проверяет дом и права", "REST")
+Rel(registration, protocolRegistry, "Проверяет тип и протокол")
+Rel(registration, deviceRepository, "Сохраняет устройство")
+Rel(stateManager, deviceRepository, "Читает и обновляет состояние")
+Rel(stateManager, integration, "Передаёт команду устройству", "REST/Async")
+Rel(stateManager, eventPublisher, "Передаёт событие изменения")
+Rel(deviceRepository, deviceDb, "Читает и записывает", "SQL")
+Rel(eventPublisher, eventBus, "Публикует DeviceRegistered и DeviceStateChanged", "Async events")
+
+@enduml

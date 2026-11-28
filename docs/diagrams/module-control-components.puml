@@ -1,0 +1,38 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Boundary(moduleService, "Module Control Service") {
+    Component(moduleApi, "Module API", "REST Controller", "Принимает команды управления конкретным модулем")
+    Component(commandService, "Command Service", "Application Service", "Проверяет команду и создаёт задание на выполнение")
+    Component(stateService, "State Service", "Domain Service", "Хранит и обновляет состояние модуля")
+    Component(commandConsumer, "Command Consumer", "Async Consumer", "Получает команды из сценариев автоматизации")
+    Component(moduleRepository, "Module Repository", "Repository", "Работает с состоянием и историей команд")
+    Component(eventPublisher, "Event Publisher", "Adapter", "Публикует события выполнения команд")
+}
+
+ContainerDb(moduleDb, "Module DB", "PostgreSQL", "Состояние модулей и команды")
+ContainerQueue(eventBus, "Event Bus", "Kafka / RabbitMQ", "Команды и события")
+Container(device, "Device Management Service", "Go", "Проверка устройства и его типа")
+Container(integration, "Partner Integration Service", "Go", "Доставка команды физическому устройству")
+
+Rel(moduleApi, commandService, "Передаёт пользовательскую команду")
+Rel(commandConsumer, commandService, "Передаёт команду сценария")
+Rel(commandService, device, "Проверяет устройство", "REST")
+Rel(commandService, moduleRepository, "Сохраняет команду")
+Rel(commandService, integration, "Отправляет команду устройству", "REST/Async")
+Rel(commandService, eventPublisher, "Передаёт событие CommandCreated")
+Rel(stateService, moduleRepository, "Обновляет состояние")
+Rel(moduleRepository, moduleDb, "Читает и записывает", "SQL")
+Rel(commandConsumer, eventBus, "Подписан на команды", "Async commands")
+Rel(eventPublisher, eventBus, "Публикует ModuleCommandCreated и ModuleStateChanged", "Async events")
+
+note right of moduleService
+Одинаковый компонентный шаблон применяется
+для Heating Service, Lighting Service,
+Gate Service и Surveillance Service.
+Различается доменная логика команд.
+end note
+
+@enduml

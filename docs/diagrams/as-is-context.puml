@@ -1,0 +1,21 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_LEFT_RIGHT()
+
+Person(user, "Пользователь", "Удалённо управляет отоплением и просматривает температуру в доме")
+Person(installer, "Специалист по подключению", "Подключает систему отопления и датчики в доме")
+
+System(monolith, "Тёплый дом: монолит", "Go-приложение с PostgreSQL для управления отоплением и мониторинга температуры")
+
+System_Ext(tempSensor, "Датчик температуры", "Передаёт данные о температуре по запросу сервера")
+System_Ext(heatingModule, "Модуль отопления", "Исполнительное устройство для включения и выключения отопления")
+System_Ext(postgres, "PostgreSQL", "Хранит данные приложения")
+
+Rel(user, monolith, "Управляет отоплением, просматривает температуру", "Web/API")
+Rel(installer, monolith, "Подключает и настраивает систему", "Операционный процесс")
+Rel(monolith, tempSensor, "Запрашивает данные о температуре", "Синхронный запрос")
+Rel(monolith, heatingModule, "Отправляет команды управления отоплением", "Синхронная команда")
+Rel(monolith, postgres, "Читает и записывает данные", "SQL")
+
+@enduml

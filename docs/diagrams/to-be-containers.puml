@@ -1,0 +1,68 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Пользователь", "Управляет устройствами, настраивает сценарии, просматривает телеметрию")
+Person(support, "Служба поддержки", "Помогает пользователям с подключением и эксплуатацией")
+
+System_Boundary(warmhouse, "Экосистема Тёплый дом") {
+    Container(web, "Web/Mobile UI", "SPA / Mobile", "Клиентский интерфейс пользователя")
+    Container(gateway, "API Gateway", "REST", "Единая точка входа, маршрутизация, авторизация запросов")
+
+    Container(identity, "Identity Service", "Go", "Пользователи, дома, роли доступа, SaaS-аккаунты")
+    Container(device, "Device Management Service", "Go", "Регистрация устройств, привязка к дому, состояние устройств")
+    Container(heating, "Heating Service", "Go", "Команды и состояние модулей отопления")
+    Container(lighting, "Lighting Service", "Go", "Команды и состояние освещения")
+    Container(gates, "Gate Service", "Go", "Команды открытия и закрытия ворот")
+    Container(surveillance, "Surveillance Service", "Go", "Подключение камер и удалённое наблюдение")
+    Container(telemetry, "Telemetry Service", "Go", "Приём, обработка и выдача телеметрии")
+    Container(automation, "Automation Service", "Go", "Пользовательские сценарии и правила автоматизации")
+    Container(integration, "Partner Integration Service", "Go", "Адаптеры стандартных протоколов и партнёрских устройств")
+
+    ContainerQueue(eventBus, "Event Bus", "Kafka / RabbitMQ", "События устройств, команды, телеметрия")
+
+    ContainerDb(identityDb, "Identity DB", "PostgreSQL", "Пользователи, дома, права")
+    ContainerDb(deviceDb, "Device DB", "PostgreSQL", "Устройства, типы, привязки, статусы")
+    ContainerDb(moduleDb, "Module DB", "PostgreSQL", "Состояние отопления, света, ворот и камер")
+    ContainerDb(telemetryDb, "Telemetry DB", "TimescaleDB / PostgreSQL", "История показаний устройств")
+    ContainerDb(automationDb, "Automation DB", "PostgreSQL", "Сценарии, условия и действия")
+}
+
+System_Ext(partnerDevices, "Партнёрские устройства", "Датчики, реле, камеры и контроллеры в доме")
+System_Ext(notification, "Сервис уведомлений", "Email, SMS, push-уведомления")
+
+Rel(user, web, "Использует", "HTTPS")
+Rel(support, web, "Работает с клиентскими данными", "HTTPS")
+Rel(web, gateway, "Вызывает API", "HTTPS/JSON")
+
+Rel(gateway, identity, "Пользователи, дома, доступы", "REST")
+Rel(gateway, device, "Устройства и их состояние", "REST")
+Rel(gateway, heating, "Команды отопления", "REST")
+Rel(gateway, lighting, "Команды освещения", "REST")
+Rel(gateway, gates, "Команды ворот", "REST")
+Rel(gateway, surveillance, "Просмотр камер", "REST/WebRTC")
+Rel(gateway, telemetry, "Просмотр телеметрии", "REST")
+Rel(gateway, automation, "Настройка сценариев", "REST")
+
+Rel(identity, identityDb, "Читает и записывает", "SQL")
+Rel(device, deviceDb, "Читает и записывает", "SQL")
+Rel(heating, moduleDb, "Хранит состояние отопления", "SQL")
+Rel(lighting, moduleDb, "Хранит состояние освещения", "SQL")
+Rel(gates, moduleDb, "Хранит состояние ворот", "SQL")
+Rel(surveillance, moduleDb, "Хранит параметры камер", "SQL")
+Rel(telemetry, telemetryDb, "Пишет и читает историю", "SQL")
+Rel(automation, automationDb, "Хранит правила", "SQL")
+
+Rel(device, eventBus, "Публикует события состояния устройств", "Async events")
+Rel(telemetry, eventBus, "Получает телеметрию и публикует события показаний", "Async events")
+Rel(automation, eventBus, "Подписывается на события и публикует команды", "Async events")
+Rel(heating, eventBus, "Получает команды отопления", "Async commands")
+Rel(lighting, eventBus, "Получает команды освещения", "Async commands")
+Rel(gates, eventBus, "Получает команды ворот", "Async commands")
+Rel(integration, eventBus, "Обменивается событиями и командами устройств", "Async events")
+
+Rel(integration, partnerDevices, "Подключает устройства по стандартным протоколам", "MQTT/Zigbee/Z-Wave/HTTP")
+Rel(automation, notification, "Отправляет уведомления по сценариям", "REST/Async")
+
+@enduml

@@ -1,0 +1,423 @@
+openapi: 3.0.3
+info:
+  title: WarmHouse Device Management API
+  version: 1.0.0
+  description: REST API for device registration, device state and device commands.
+servers:
+  - url: https://api.warmhouse.example.com/api/v1
+tags:
+  - name: Devices
+  - name: Commands
+paths:
+  /devices:
+    post:
+      tags:
+        - Devices
+      summary: Register a device in a house
+      operationId: createDevice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDeviceRequest'
+            examples:
+              heatingController:
+                value:
+                  house_id: 9d4c8898-1d0a-498b-b261-9f2f4c7029a3
+                  type_id: 7f0c3c58-b6fd-4a7f-8a9c-9a717c1cc510
+                  partner_id: 2d9649a1-a36c-44e8-b449-12793f81a432
+                  protocol_id: 601cad3e-4a7f-4518-8a95-f530144a85ba
+                  serial_number: WH-HEAT-0001
+                  name: Living room heating
+                  location: Living Room
+      responses:
+        '201':
+          description: Device registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              examples:
+                created:
+                  value:
+                    id: 3f47a257-e665-489a-9e5f-65097d8a89c3
+                    house_id: 9d4c8898-1d0a-498b-b261-9f2f4c7029a3
+                    type_id: 7f0c3c58-b6fd-4a7f-8a9c-9a717c1cc510
+                    partner_id: 2d9649a1-a36c-44e8-b449-12793f81a432
+                    protocol_id: 601cad3e-4a7f-4518-8a95-f530144a85ba
+                    serial_number: WH-HEAT-0001
+                    name: Living room heating
+                    location: Living Room
+                    status: connected
+                    firmware_version: 1.0.0
+                    connected_at: '2026-05-23T10:00:00Z'
+                    last_seen_at: '2026-05-23T10:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Device with this serial number already exists
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /devices/{deviceId}:
+    get:
+      tags:
+        - Devices
+      summary: Get device details
+      operationId: getDevice
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200':
+          description: Device details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              examples:
+                connectedDevice:
+                  value:
+                    id: 3f47a257-e665-489a-9e5f-65097d8a89c3
+                    house_id: 9d4c8898-1d0a-498b-b261-9f2f4c7029a3
+                    type_id: 7f0c3c58-b6fd-4a7f-8a9c-9a717c1cc510
+                    partner_id: 2d9649a1-a36c-44e8-b449-12793f81a432
+                    protocol_id: 601cad3e-4a7f-4518-8a95-f530144a85ba
+                    serial_number: WH-HEAT-0001
+                    name: Living room heating
+                    location: Living Room
+                    status: connected
+                    firmware_version: 1.0.0
+                    connected_at: '2026-05-23T10:00:00Z'
+                    last_seen_at: '2026-05-23T10:03:00Z'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /devices/{deviceId}/state:
+    patch:
+      tags:
+        - Devices
+      summary: Update device state
+      operationId: updateDeviceState
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDeviceStateRequest'
+            examples:
+              online:
+                value:
+                  status: online
+                  current_state:
+                    power: true
+                    mode: heat
+      responses:
+        '200':
+          description: State updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceState'
+              examples:
+                updated:
+                  value:
+                    device_id: 3f47a257-e665-489a-9e5f-65097d8a89c3
+                    status: online
+                    current_state:
+                      power: true
+                      mode: heat
+                    updated_at: '2026-05-23T10:04:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /devices/{deviceId}/commands:
+    post:
+      tags:
+        - Commands
+      summary: Send command to device
+      operationId: createDeviceCommand
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommandRequest'
+            examples:
+              turnHeatingOn:
+                value:
+                  module_id: 2b9e7f65-7a75-4d2c-8df9-8ac87bd905d4
+                  command_type: set_heating
+                  payload:
+                    enabled: true
+                    target_temperature: 22
+      responses:
+        '202':
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceCommand'
+              examples:
+                accepted:
+                  value:
+                    id: df30ae6f-3598-4f0c-b016-0cd7fb2d75ef
+                    device_id: 3f47a257-e665-489a-9e5f-65097d8a89c3
+                    module_id: 2b9e7f65-7a75-4d2c-8df9-8ac87bd905d4
+                    command_type: set_heating
+                    payload:
+                      enabled: true
+                      target_temperature: 22
+                    status: accepted
+                    created_at: '2026-05-23T10:05:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /devices/{deviceId}/telemetry:
+    get:
+      tags:
+        - Devices
+      summary: Get latest telemetry for device
+      operationId: getDeviceTelemetry
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Telemetry records
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TelemetryData'
+              examples:
+                temperature:
+                  value:
+                    items:
+                      - id: 9aa31f95-a8ed-4980-9fde-663dcb5a4d47
+                        device_id: 3f47a257-e665-489a-9e5f-65097d8a89c3
+                        module_id: 2b9e7f65-7a75-4d2c-8df9-8ac87bd905d4
+                        metric_name: temperature
+                        metric_value: 21.7
+                        unit: C
+                        status: normal
+                        measured_at: '2026-05-23T10:06:00Z'
+                        received_at: '2026-05-23T10:06:01Z'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  parameters:
+    DeviceId:
+      name: deviceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Access denied
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    CreateDeviceRequest:
+      type: object
+      required:
+        - house_id
+        - type_id
+        - protocol_id
+        - serial_number
+        - name
+      properties:
+        house_id:
+          type: string
+          format: uuid
+        type_id:
+          type: string
+          format: uuid
+        partner_id:
+          type: string
+          format: uuid
+        protocol_id:
+          type: string
+          format: uuid
+        serial_number:
+          type: string
+        name:
+          type: string
+        location:
+          type: string
+    Device:
+      allOf:
+        - $ref: '#/components/schemas/CreateDeviceRequest'
+        - type: object
+          required:
+            - id
+            - status
+          properties:
+            id:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum:
+                - pending
+                - connected
+                - online
+                - offline
+                - error
+            firmware_version:
+              type: string
+            connected_at:
+              type: string
+              format: date-time
+            last_seen_at:
+              type: string
+              format: date-time
+    UpdateDeviceStateRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - online
+            - offline
+            - error
+        current_state:
+          type: object
+          additionalProperties: true
+    DeviceState:
+      allOf:
+        - $ref: '#/components/schemas/UpdateDeviceStateRequest'
+        - type: object
+          properties:
+            device_id:
+              type: string
+              format: uuid
+            updated_at:
+              type: string
+              format: date-time
+    CreateCommandRequest:
+      type: object
+      required:
+        - command_type
+        - payload
+      properties:
+        module_id:
+          type: string
+          format: uuid
+        command_type:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+    DeviceCommand:
+      allOf:
+        - $ref: '#/components/schemas/CreateCommandRequest'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            device_id:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum:
+                - accepted
+                - sent
+                - executed
+                - failed
+            created_at:
+              type: string
+              format: date-time
+            executed_at:
+              type: string
+              format: date-time
+    TelemetryData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        module_id:
+          type: string
+          format: uuid
+        metric_name:
+          type: string
+        metric_value:
+          type: number
+          format: double
+        unit:
+          type: string
+        status:
+          type: string
+        measured_at:
+          type: string
+          format: date-time
+        received_at:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
